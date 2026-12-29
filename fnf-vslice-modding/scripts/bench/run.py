@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Runs a whole mod in the bench: every song, with a simulated player, saving screenshots and errors.
-Usage: python3 run.py <mod> <out> [--difficulty hard] [--story] [--fail]
+Usage: python3 run.py <mod> <out> [--difficulty hard] [--story] [--fail] [--base DIR]
 --story turns on cutscenes and dialogue; --fail hits no notes, to test death and retry.
+--base uses the official arrows and interface downloaded with fetch_base.py.
 Requires playwright (Python) and Chrome or Chromium."""
 import argparse,base64,functools,http.server,json,os,shutil,subprocess,sys,threading
-ap=argparse.ArgumentParser();ap.add_argument('mod');ap.add_argument('out');ap.add_argument('--difficulty',default='hard');ap.add_argument('--story',action='store_true');ap.add_argument('--fail',action='store_true');A=ap.parse_args()
-H=os.path.dirname(os.path.abspath(__file__));W=os.path.abspath(A.out);subprocess.run([sys.executable,H+'/build.py',A.mod,W],check=True)
+ap=argparse.ArgumentParser();ap.add_argument('mod');ap.add_argument('out');ap.add_argument('--difficulty',default='hard');ap.add_argument('--story',action='store_true');ap.add_argument('--fail',action='store_true');ap.add_argument('--base');A=ap.parse_args()
+H=os.path.dirname(os.path.abspath(__file__));W=os.path.abspath(A.out);subprocess.run([sys.executable,H+'/build.py',A.mod,W]+(['--base',A.base] if A.base else []),check=True)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a): pass
 sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=W));threading.Thread(target=sv.serve_forever,daemon=True).start()
@@ -15,6 +16,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=ex,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']);p=b.new_page(viewport={'width':1280,'height':800})
     p.on('console',lambda m:(problems.append(m.text),print('  ',m.text[:500])) if m.text.startswith('WARNING') and m.text not in problems else None);p.on('pageerror',lambda e:(problems.append(str(e)),print('   ERROR',e)))
     p.goto(f'http://127.0.0.1:{sv.server_port}/index.html?test');p.wait_for_function('()=>window.READY')
+    V={os.path.splitext(f)[0]:float(subprocess.check_output(['ffprobe','-v','0','-show_entries','format=duration','-of','csv=p=0',os.path.join(r,f)])) for r,_,fs in os.walk(A.mod+'/videos') for f in fs if f.endswith('.mp4')};p.evaluate(f'()=>{{window.SIMV={json.dumps(V)}}}')
     run=lambda s:p.evaluate(f'()=>{{for(let i=0;i<{int(s*60)};i++)tick(1/60,false);tick(.0001,true);}}')
     def shot(n): open(f'{W}/{n}.jpg','wb').write(base64.b64decode(p.evaluate("()=>{tick(.0001,true);return cv.toDataURL('image/jpeg',.88)}").split(',')[1]))
     # simulated player: hits with up to ±70 ms of error, and SPACE every 5 seconds

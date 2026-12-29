@@ -3,17 +3,29 @@
 `scripts/bench/` translates the `.hxc` files to JavaScript and runs them on an imitation of the engine in WebGL (`engine.js`: sprites, animations, tweens, audio, shaders; `game.js`: `PlayState`, arrows, camera, dialogue, death). It uses the same position, judgement and camera formulas as game version 0.8.7.
 
 ```bash
-python3 scripts/bench/run.py <mod> <out> [--difficulty easy|normal|hard] [--story] [--fail]
+python3 scripts/bench/run.py <mod> <out> [--difficulty easy|normal|hard] [--story] [--fail] [--base <folder>]
 ```
 
 It needs `node`, `ffmpeg`, Pillow, Playwright for Python and Chrome or Chromium. Without a browser, `build.py` leaves a folder anyone can open: `python3 -m http.server -d <out>`. `?bot` plays by itself.
 
 It warns about: exceptions in scripts, missing animations, sounds, textures and events, misspelled or `NaN` shader uniforms, and tweens on missing fields. The `*.jpg` screenshots show alignment, layers and framing: **open them**.
 
+## The real game's look, and a gameplay video
+
+```bash
+python3 scripts/bench/fetch_base.py base                                  # once: official arrows, splashes, ratings, font
+python3 scripts/bench/run.py mymod out --base base                        # the mod can use "noteStyle": "funkin" as is
+python3 scripts/bench/record.py mymod demo.mp4 --song my-song --base base # 60 fps, with audio
+```
+
+`record.py` plays the whole song, about four times slower than real time; run it in the background and try `--seconds 15` first. With a cutscene: `--intro mymod/videos/videos/intro.mp4 --intro-cut 10.6`. It is the best way to show the mod to someone on a phone. Say that it was recorded in the bench, not in the game.
+
+The downloaded files belong to The Funkin' Crew and their license forbids redistributing them. They are for previews: never put them in the mod (the player's game already has them) or in a repository.
+
 ## What it doesn't cover
 
 - It is not the game. An `.hxc` that is valid here can fail there because of Polymod's rules: run `check_hxc.js` too.
-- Only the mod's own assets. Characters, stages or note styles from the base game trigger warnings; test those songs with stand-ins.
+- Only the mod's own assets, plus the `funkin` note style and interface with `--base`. Base game characters and stages trigger warnings; test those songs with stand-ins.
 - `animateatlas` characters, stickers, Freeplay, the real results screen, variations, BPM changes and `customPositionData` mode are not imitated.
 - `onSongLoaded` arrives here before the stage is created; in the game it arrives after. Don't rely on it inside a `Stage`.
 - If the mod uses the game's `bf` and `gf`, copy the mod to another folder and add placeholder characters with those ids there. Don't put them in the mod.
@@ -33,4 +45,4 @@ It warns about: exceptions in scripts, missing animations, sounds, textures and 
 
 - `GameOverSubState.instance` exists during death (`boyfriend`, `isEnding`, `add`), so custom deaths can be tested. The bench's camera zooms in more than the game's.
 - A sprite with `shader = new FlxRuntimeShader(...)` is drawn with it. `sprite.frame.frame` and `sprite.graphic` give the crop inside the atlas.
-- Videos last zero seconds by default. To test sprites on top of one: `window.SIMV={'name':seconds}`; `VideoCutscene.isPlaying()` respects it. `window.SIMC` changes the background color, for compositing over the real video.
+- `run.py` and `record.py` give videos their real length, with a black screen; elsewhere they last zero seconds. To test sprites on top of one: `window.SIMV={'name':seconds}`; `VideoCutscene.isPlaying()` respects it. `window.SIMC` changes the background color, for compositing over the real video.

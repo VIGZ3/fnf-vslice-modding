@@ -82,9 +82,25 @@ override function onCountdownStart(event:CountdownScriptEvent):Void
 
 Set the flags to `false` in `onCreate` and to `true` in `onSongRetry`. For the ending: cancel `onSongEnd` just once and use `VideoCutscene.play(path, CutsceneType.ENDING)`.
 
+**From the video straight into the song**, with no countdown. Rebuild the stage from the video's last frame so the cut is invisible, and add a second of frozen image at the end of the file as a safety net:
+
+```haxe
+override function onUpdate(event:UpdateScriptEvent):Void       // song script
+{
+  super.onUpdate(event);
+  if (!direct || !VideoCutscene.isPlaying()) return;
+  clock += event.elapsed;
+  if (clock >= 10.62) { clock = -9999; VideoCutscene.finishVideo(0.01); }   // by itself it fades from black for 0.5 s
+}
+// second time through onCountdownStart, after the video:
+if (direct) { direct = false; new FlxTimer().start(0.01, function(t:FlxTimer):Void { Countdown.skipCountdown(); }); }
+```
+
+`skipCountdown()` only works once the countdown has started, hence the timer. Check `ps.isChartingMode` so the video doesn't play from the chart editor.
+
 **In-engine cutscene**: `event.cancel()`, `ps.isInCutscene = true`, `ps.camHUD.visible = false`; move the camera with `ps.tweenCameraToPosition(x, y, seconds, ease)` and `ps.tweenCameraZoom(zoom, seconds, true, ease)`; chain with `FlxTimer`; at the end `ps.isInCutscene = false; ps.startCountdown();`.
 
-**Uninterruptible animation**: `character.playAnimation('scream', true, true)`. The third argument (`true`) blocks others until it ends; if the animation loops, release it with `canPlayOtherAnims = true`.
+**Uninterruptible animation**: `character.playAnimation('scream', true, true)`. The third argument (`true`) blocks others until it ends; if the animation loops, release it with `canPlayOtherAnims = true`. The `PlayAnimation` chart event with `force: true` does the same, so never use it with a looping animation. For real speech, give those notes the built-in kind `"k": "noanim"` and play a one-shot animation.
 
 **Note that can only be hit under a condition**: in `onNoteHit`, if the condition isn't met, `event.cancel()`. The note stays alive and can still be hit within its 160 ms window.
 
@@ -105,6 +121,8 @@ The `.frag` starts with `#pragma header`, reads with `flixel_texture2D(bitmap, o
 **Custom death screen**: `GameOverSubState.musicSuffix = '-x'` and `blueBallSuffix = '-x'` in `onSongLoaded` and again in `onGameOver`; they reset on exit. Files: `music/gameplay/gameover/gameOver-x.ogg`, `gameOverEnd-x.ogg`, `sounds/gameplay/gameover/fnf_loss_sfx-x.ogg`.
 
 **Replacing the menu**: a module that detects `Std.isOfType(FlxG.state, MainMenuState)` in `onUpdate` and switches state. Wait ~0.1 s and check `FlxG.state.subState == null`, because Freeplay opens as a substate of the menu. Always leave an option to return to the original menu.
+
+**Swapping the background mid-song**: put every version in the stage JSON with `"alpha": 0`, expose a function in the stage script (`setMode('inside')`) and call it from a custom `SongEvent`. Reset it in `onSongRetry`.
 
 ## Useful numbers
 

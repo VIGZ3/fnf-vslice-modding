@@ -1,6 +1,6 @@
 ---
 name: fnf-vslice-modding
-description: Create, fix and test Friday Night Funkin' mods for the official V-Slice engine (0.8.x) - weeks, songs, charts, characters, stages, note styles, dialogue, cutscenes, menus, events and brand-new mechanics with .hxc scripts (HScript/Polymod). Use it whenever someone mentions FNF, Friday Night Funkin', V-Slice, Funkin' Crew, a mod or week, a chart, an .hxc file, a note style, Polymod or "note mechanics", even if they don't name the engine, and also to migrate from Psych Engine. Use it for any request to create, port, debug or test a Friday Night Funkin' mod, song, chart, character, stage or script, in any language.
+description: Create, fix and test Friday Night Funkin' mods for the official V-Slice engine (0.8.x) - weeks, songs, charts, characters, stages, note styles, dialogue, cutscenes, menus, events and brand-new mechanics with .hxc scripts (HScript/Polymod). Use it whenever someone mentions FNF, Friday Night Funkin', V-Slice, Funkin' Crew, a mod or week, a chart, an .hxc file, a note style, Polymod or "note mechanics", even if they don't name the engine, to turn a viral clip or meme into a mod (cutting people out, chromatic scales from their voice), and also to migrate from Psych Engine. Use it for any request to create, port, debug or test a Friday Night Funkin' mod, song, chart, character, stage or script, in any language.
 ---
 
 # Friday Night Funkin' mods in V-Slice
@@ -28,6 +28,7 @@ Reply in the person's language.
    python3 scripts/bench/run.py mymod out --story    # cutscenes, dialogue and songs
    python3 scripts/bench/run.py mymod out --fail     # death and retry
    ```
+   Add `--base` for the official arrows and interface, and use `record.py` to give the person a video of the song being played: see `references/test-bench.md`.
 6. **Deliver** a zip with one folder inside and a README: game version, where to copy it (`mods/`) and controls. Say what you checked and what you didn't: the bench imitates the game, it is not the game. Ask them to try it in the real game and ask for their version: the PC download can lag behind the code. If it crashes, ask for the file in `logs/` or `crash/` and clone the exact tag (`--branch v0.8.6`).
 
 ## What to read for each task
@@ -39,7 +40,8 @@ Reply in the person's language.
 | Scripts: mechanics, events, cutscenes, menus, shaders | `references/scripts.md` |
 | Characters, stages, notes, atlases, cube-style 3D art | `references/art.md` |
 | Compose music, vocals and charts | `references/music-and-charts.md` |
-| How the bench works and what it doesn't cover | `references/test-bench.md` |
+| How the bench works and what it doesn't cover; recording a gameplay video | `references/test-bench.md` |
+| Meme mods: turn a clip into characters, chromatics, a cutscene and a stage | `references/meme-mods.md` |
 | Psych Engine, Codename or another engine; migrating to V-Slice | `references/other-engines.md` |
 
 Read only what you need.
@@ -57,6 +59,7 @@ Almost none of them gives a clear error in the game. The `holdNoteCover` and sha
 - **A script that throws an exception may end up disabled.** Check for `null` on everything that comes from `PlayState.instance`.
 - **`holdNoteCover` does not use the fallback.** A custom note style without `left/down/up/right` crashes the game on the first hold note (seen in 0.8.4, 0.8.6 and 0.8.7). Define it or turn it off with `"data": {"enabled": false}`.
 - **Shaders must be ASCII only, comments included.** One accented letter changes the text's encoding, OpenGL receives an empty shader and the camera goes black, with no error.
+- **A forced looping animation freezes the character.** The `PlayAnimation` chart event with `force: true` blocks every other animation until it ends, and a loop never ends. Make it a one-shot with its frames repeated.
 - **Textures** over 4096 px fail on many phones and old graphics cards.
 
 ## New mechanics
@@ -67,5 +70,5 @@ Pattern: a module that listens to `onNoteHit`/`onUpdate`, a note kind (`NoteKind
 
 ## Limits
 
-- All art and music must be original or have a license that allows it. Don't copy sprites, songs or characters from other mods or from the base game into the mod; base game assets are referenced by id and are already installed.
+- All art and music must be original or have a license that allows it. Don't copy sprites, songs or characters from other mods or from the base game into the mod; base game assets are referenced by id and are already installed. `scripts/bench/fetch_base.py` downloads some to preview and record; they never go into the mod, a repository or a delivered file.
 - Don't use `sys`, `cpp` or file access in scripts: the game blocks them for security.

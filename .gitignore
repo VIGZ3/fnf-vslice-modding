@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 *.so
+# official game files and models: never commit them
+.funkin.assets/
+base/
+*.onnx
+*.part

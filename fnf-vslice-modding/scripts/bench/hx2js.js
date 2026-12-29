@@ -13,7 +13,7 @@ function build(dir){
         case'id':return id(e.v,S);case'par':return`(${ex(e.e,S)})`;case'field':return(e.e.k==='id'&&e.e.v==='super'?'super':ex(e.e,S))+(e.q?'?.':'.')+e.f;
         case'call':if(e.e.k==='id'&&e.e.v==='super')return`super(${e.a.map(a=>ex(a,S)).join(',')})`;return ex(e.e,S)+`(${e.a.map(a=>ex(a,S)).join(',')})`;
         case'idx':return`${ex(e.e,S)}[${ex(e.i,S)}]`;case'new':return`new ${id(e.c.split('<')[0].split('.').pop(),S)}(${e.a.map(a=>ex(a,S)).join(',')})`;
-        case'arr':return`[${e.a.map(a=>ex(a,S)).join(',')}]`;case'obj':return`{${e.f.map(([n,v])=>J(n)+':'+ex(v,S)).join(',')}}`;
+        case'map':return'({})';case'arr':return`[${e.a.map(a=>ex(a,S)).join(',')}]`;case'obj':return`{${e.f.map(([n,v])=>J(n)+':'+ex(v,S)).join(',')}}`;
         case'bin':return`(${ex(e.a,S)} ${e.o} ${ex(e.b,S)})`;case'un':return e.pre?`${e.o}${ex(e.e,S)}`:`${ex(e.e,S)}${e.o}`;case'tern':return`(${ex(e.c,S)}?${ex(e.a,S)}:${ex(e.b,S)})`;case'is':return`HX.Std.isOfType(${ex(e.a,S)},${id(e.ty.split('.').pop(),S)})`;
         case'assign':return`${ex(e.a,S)} ${e.o} ${ex(e.b,S)}`;
         case'fn':{const N=Object.create(S);e.args.forEach(a=>N[a.n]=1);return`((${e.args.map(a=>a.n+(a.d?'='+ex(a.d,S):'')).join(',')})=>${e.body.k==='block'?st(e.body,N):'{'+(e.body.k==='return'?st(e.body,N):'return '+ex(e.body,N)+';')+'}'})`;}

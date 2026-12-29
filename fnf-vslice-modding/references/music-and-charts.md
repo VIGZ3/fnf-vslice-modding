@@ -31,11 +31,19 @@ Using recordings makes the biggest difference. GitHub has libraries of single sa
 
 - Measure each sample's real pitch before assigning it: names are often an octave off.
 - Alternate round robins (`rr1`, `rr2`…), vary volume and timing by a few milliseconds, and play chords with 3-6 ms between notes.
+- `scripts/music/sampler.py` does all of this: `Pitched` measures and picks samples, `Hit` mixes the drum microphones, `amp` turns the clean guitar into a distorted one and `limit` masters to a LUFS target.
+- Also CC0: `sgossner/VCSL` (congas, güiro, cowbells, claps, harmonicas).
 - Mix in layers and compare the level of each section: the chorus must measure louder than the verse.
 
 ### Chromatic scale
 
 If the person brings one (`.wav`), split it at the silences, measure each note and check that it rises semitone by semitone. Play each note with its own sample, without stretching it, and drop phrases that go above C6 by an octave: up there the voice loses body. Don't download or include scales made from the game's voices on your own; ask for the file and have the person credit whoever made it.
+
+To make one from the person's own recording, `scripts/music/chromatic.py` tunes a syllable across any range and `Voice.sing()` sings whole phrases: see `meme-mods.md`.
+
+## Match the scene
+
+Before composing, look at what happens in the clip or story and say in one line what mood you'll go for: a threat calls for a fast, minor, tense song, not a party one. Changing it later means redoing the instrumental, the melody and the chart. Send a short audio preview before building the rest.
 
 ## A structure that works
 
