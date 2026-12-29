@@ -41,6 +41,18 @@ If the person brings one (`.wav`), split it at the silences, measure each note a
 
 To make one from the person's own recording, `scripts/music/chromatic.py` tunes a syllable across any range and `Voice.sing()` sings whole phrases: see `meme-mods.md`.
 
+### Melody and chart from the same text
+
+`scripts/music/score.py` sings a melody written as text and gives the chart for the three difficulties:
+
+```python
+s = Score(voice, bpm=180, bars=70)
+s.sing('opponent', 4, 'a.59/1 den.59/1 tro.64/2! de.62/1 mi.64/1 ca.71/2! sa.69/2 pe.67/2! rro.71>76/4!~ |')   # syllable.note>slide/sixteenths
+notes = s.chart('hard')
+```
+
+Read `producers.md` first: it explains what makes these melodies work.
+
 ## Match the scene
 
 Before composing, look at what happens in the clip or story and say in one line what mood you'll go for: a threat calls for a fast, minor, tense song, not a party one. Changing it later means redoing the instrumental, the melody and the chart. Send a short audio preview before building the rest.
@@ -54,6 +66,7 @@ Intro 4-8 bars · opponent 4 / player 4, repeated · chorus as a duet · bridge 
 - Notes come from the melody: higher contour → right/up, repeated notes in the same lane, one note per syllable. Generate the chart from the same data as the vocals and nothing will drift.
 - Build difficulties by removing, not redoing: hard complete, normal without stray sixteenths or doubles, easy in quarters and eighths.
 - Avoid: two notes in the same lane less than ~100 ms apart, three lanes at once, and doubles right after a hold note on that hand.
-- Suggested `scrollSpeed`: easy 1.6, normal 2.1, hard 2.6-3.
+- Suggested `scrollSpeed`: easy 1.6-1.9, normal 2.1-2.6, hard 2.6-3.3.
 - Camera: `FocusCamera` two sixteenths before each turn, with `quad` `Out` and duration 6. A small zoom (×1.06) in choruses.
-- Use `validate_mod.py` to see how many notes the player has per difficulty: easy 1-1.5 per second, normal 2, hard 3.
+- Measure with `scripts/music/measure.py`. Player's notes per second: easy 1.5-2, normal 2.5-3.5, hard 4-5 (official Hard goes from 2.5 to 4 and Nightmare up to 7). If the person asks for something really hard, aim for 6-7 with a best second of 12-13.
+- At sixteenth speed, never two notes in the same lane: turn repeated pitches into trills. Put doubles on accents only, with 160 ms free in that lane.

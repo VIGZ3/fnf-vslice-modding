@@ -63,6 +63,7 @@ track[i:i+n] += v.sing('ca', 71, .16)
 - Don't use a single sound: cut 15-20 syllables per person and make them **sing the clip's phrases**. It is much funnier than a plain chromatic, and one syllable per note gives you the chart for free.
 - Keep each voice near its natural pitch: about ±5 semitones for speech, more for screams. Check afterwards with `transcribe.py`: if it understands the sung phrase, so will people.
 - Hoarse screams fool pitch detectors, which lock onto a harmonic. Use `chromatic.error()`, which looks near the expected note.
+- Sing the main phrase slowly the first time it appears, so people recognize it. After that, chop it, speed it up and slide it all you want.
 - Leave the clip's best line raw: a bar of silence, the untouched phrase ending right on the downbeat, and the drop.
 - Raw phrases on the bridge don't fall on the grid. Put each note at the real time of its syllable.
 - Also deliver the chromatics as WAV: the person can use them in their DAW.

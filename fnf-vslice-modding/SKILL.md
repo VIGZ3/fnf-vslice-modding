@@ -40,6 +40,7 @@ Reply in the person's language.
 | Scripts: mechanics, events, cutscenes, menus, shaders | `references/scripts.md` |
 | Characters, stages, notes, atlases, cube-style 3D art | `references/art.md` |
 | Compose music, vocals and charts | `references/music-and-charts.md` |
+| What known producers do (Kawai Sprite, Saruky, bbpanzu), so a song doesn't sound like filler | `references/producers.md` |
 | How the bench works and what it doesn't cover; recording a gameplay video | `references/test-bench.md` |
 | Meme mods: turn a clip into characters, chromatics, a cutscene and a stage | `references/meme-mods.md` |
 | Psych Engine, Codename or another engine; migrating to V-Slice | `references/other-engines.md` |
@@ -60,6 +61,7 @@ Almost none of them gives a clear error in the game. The `holdNoteCover` and sha
 - **`holdNoteCover` does not use the fallback.** A custom note style without `left/down/up/right` crashes the game on the first hold note (seen in 0.8.4, 0.8.6 and 0.8.7). Define it or turn it off with `"data": {"enabled": false}`.
 - **Shaders must be ASCII only, comments included.** One accented letter changes the text's encoding, OpenGL receives an empty shader and the camera goes black, with no error.
 - **A forced looping animation freezes the character.** The `PlayAnimation` chart event with `force: true` blocks every other animation until it ends, and a loop never ends. Make it a one-shot with its frames repeated.
+- **A melody of even eighth notes at one volume sounds like filler**, no matter how good the samples are. Run `scripts/music/measure.py` on the chart and compare with the official numbers before delivering.
 - **Textures** over 4096 px fail on many phones and old graphics cards.
 
 ## New mechanics

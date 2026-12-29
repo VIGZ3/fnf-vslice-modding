@@ -46,6 +46,22 @@ def put(bus, t, x, pan=0., human=.003):
     """adds x to the bus at second t, with a few milliseconds of human error"""
     i = max(int((t + rng.normal(0, human)) * SR), 0); e = min(i + len(x), len(bus)); a = (pan + 1) * np.pi / 4
     if e > i: bus[i:e] += x[:e - i] * np.array([np.cos(a), np.sin(a)]) * 1.414
+def crush(x, rate=22050, bits=11):
+    """old sampler sound: fewer samples and fewer bits"""
+    n = max(int(SR / rate), 1); q = 2 ** (bits - 1); return np.round(np.repeat(x[::n], n, axis=0)[:len(x)] * q) / q
+def chop(loop, order, rolls=None, speed=None):
+    """Re-orders a one-bar drum loop cut in 8 pieces, jungle style: chop(bar, [0,1,2,2,5,1,6,7], rolls={7: 4}, speed={6: 1.5}).
+    Record the loop with your own Hit samples and crush() it: the classic breaks (Amen and friends) are not free samples."""
+    L = len(loop) // 8; o = []
+    for i, k in enumerate(order):
+        x = loop[k * L:(k + 1) * L].copy(); r = (speed or {}).get(i); n = (rolls or {}).get(i, 1)
+        if r: q = np.arange(L) * r % L; x = np.stack([np.interp(q, np.arange(L), x[:, c]) for c in (0, 1)], 1)
+        if n > 1: x = np.concatenate([x[:L // n] * g for g in np.linspace(.6, 1, n)])
+        j = np.arange(len(x)); o.append(x * (np.clip(j / 40, 0, 1) * np.clip((len(x) - j) / 120, 0, 1))[:, None])
+    return np.concatenate(o)
+def tape_stop(x, start, end):
+    """slows the mix down to a halt between two seconds: use it right before a drop"""
+    i, j = int(start * SR), int(end * SR); q = i + np.cumsum(np.linspace(1, .05, j - i)); x = x.copy(); x[i:j] = np.stack([np.interp(q, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1) * np.linspace(1, .55, j - i)[:, None]; return x
 def level(x, db): return x * 10 ** (db / 20) / np.sqrt((x[abs(x).max(1) > .02] ** 2).mean() + 1e-9)
 def amp(x, gain=9.):
     y = resample_poly(filt(x, 130, 'high'), 4, 1, axis=0) * gain; y = np.tanh((np.tanh(y + .15) - np.tanh(.15)) * 1.6); y = resample_poly(y, 1, 4, axis=0)[:len(x)]

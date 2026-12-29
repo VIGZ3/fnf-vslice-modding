@@ -5,7 +5,7 @@ CLI: python3 chromatic.py clip.mp4 out.wav --syllable 11.95 12.08 12.24 12.32 [-
 Library:
     v = Voice('clip.mp4', quiet=[(12.6, 13.1)])            # quiet = stretches with no voice, to learn the noise
     v.syllable('rro', 11.95, 12.08, 12.24, 12.32, scream=True)
-    y = v.sing('rro', 69, .4)                               # numpy, mono, 44.1 kHz
+    y = v.sing('rro', 69, .4, to=76); track.put(beat - v.lead, y)    # numpy, mono, 44.1 kHz
 Requires numpy, scipy, numba and ffmpeg."""
 import argparse, re, subprocess, wave
 import numpy as np
@@ -58,9 +58,11 @@ class Voice:
                 if q - w < 1 or q + w >= len(x) - 1: break
                 q += int(np.argmax(sm[q - w:q + w + 1])) - w; m.append(q); p = q
         s.S[name] = (x, np.array(sorted(m)), fz, v0, int((vb - a) * SR))
-    def sing(s, name, note, dur, vib=.2, glide=0., gain=1., rel=.04):
-        x, m, fz, va, vb = s.S[name]; D = int(dur * SR); L = len(x); con = int(min(.11, .4 * dur) * SR); skip = max(va - con, 0); h = va - skip; tail = L - vb
-        ts = min(1., .35 * D / max(tail, 1)); tl = int(tail * ts); mid = max(D - h - tl, 0); V = vb - va
+    def sing(s, name, note, dur, to=None, prev=None, vib=.2, formant=1., drive=0., gain=1., rel=.03):
+        """to: slides to that note halfway through. prev: arrives gliding from the previous note. formant: <1 giant, >1 chipmunk.
+        drive: 0-1, voice breaking up. After each call, s.lead = seconds of consonant: place the audio at (beat - s.lead) so the vowel lands on the beat."""
+        x, m, fz, va, vb = s.S[name]; D = int(dur * SR); L = len(x); con = int(min(.09, .45 * dur) * SR); skip = max(va - con, 0); h = va - skip; D += h; tail = L - vb
+        ts = min(1., .3 * D / max(tail, 1)); tl = int(tail * ts); mid = max(D - h - tl, 0); V = vb - va; s.lead = h / SR
         def src(o):
             if o < h: return skip + o
             o -= h
@@ -68,15 +70,19 @@ class Voice:
                 if mid <= V: return va + o * V / max(mid, 1)
                 u = o % (2 * V); return va + (u if u < V else 2 * V - u)      # back and forth through the vowel
             return vb + (o - mid) / max(ts, 1e-6)
-        out = np.zeros(D + 6000); wn = np.zeros(D + 6000); o = 0.
+        def pitch(t):
+            t -= h / SR; p = note
+            if to is not None: u = min(max((t / dur - .3) / .35, 0), 1); p = note + (to - note) * u * u * (3 - 2 * u)
+            if prev is not None: p += max(min(prev - note, 9), -9) * np.exp(-max(t, 0) * 60)
+            return p + vib * np.sin(2 * np.pi * 5.8 * t) * min(max((t - .16) * 6, 0), 1)
+        out = np.zeros(D + 8000); wn = np.zeros(D + 8000); o = 0.; X = np.arange(L)
         while o < D:
-            c = m[int(np.argmin(abs(m - src(int(o)))))]; T0 = SR / fz(c); t = o / SR; T1 = SR / hz(note + glide * np.exp(-t * 30) + vib * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .18) * 5, 0, 1))
-            H = int(min(T0, 1.6 * T1)); a = max(c - H, 0); b = min(c + H, L); w = np.hanning(2 * H + 1)[a - c + H:b - c + H]; p = int(o) + a - c + H; e = min(p + b - a, len(out))
-            if e > p: out[p:e] += x[a:b][:e - p] * w[:e - p]; wn[p:e] += w[:e - p]
-            o += T1
-        y = (out / np.maximum(np.sqrt(np.maximum(wn, .25)), .5))[int(SR / fz(m[0])):][:D + int(rel * SR)]
+            c = m[int(np.argmin(abs(m - src(int(o)))))]; T0 = SR / fz(c); T1 = SR / hz(pitch(o / SR)); H = int(min(T0, 1.6 * T1) / formant); k = np.arange(-H, H + 1); w = np.hanning(2 * H + 1); p = int(o) + int(1.2 * T0) - H
+            q = max(-p, 0); e = min(2 * H + 1, len(out) - p); out[p + q:p + e] += (np.interp(c + k * formant, X, x, 0, 0) * w)[q:e]; wn[p + q:p + e] += w[q:e]; o += T1
+        y = (out / np.maximum(np.sqrt(np.maximum(wn, .25)), .5))[int(1.2 * SR / fz(m[0])):][:D + int(rel * SR)]
         if h > 50:                                              # the consonant's hiss, untouched
             u = filt(np.pad(x[skip:skip + h], (400, 400)), 2500, 'high')[400:-400]; k = min(len(u), len(y)); y[:k] += .8 * u[:k] * np.linspace(1, .2, k)
+        if drive: y = y / (abs(y).max() + 1e-9); y = (1 - drive) * y + drive * np.tanh(y * 6) * .7
         y *= .2 / max(np.sqrt(np.convolve(y ** 2, np.ones(1100) / 1100, 'same')).max(), .01); k = np.arange(len(y))
         return y * np.clip(k / 90, 0, 1) * np.clip((len(y) - k) / (rel * SR + 200), 0, 1) * gain
 def error(y, note):
