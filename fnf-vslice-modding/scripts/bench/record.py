@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         if f%(A.fps*10)==0: print(f'{f/A.fps:.0f}/{total:.0f} s',flush=True)
     ff.stdin.close();ff.wait();print(json.dumps(p.evaluate("()=>PS().tally")));b.close()
 S=[f'{A.mod}/songs/{A.song}/{f}' for f in sorted(os.listdir(f'{A.mod}/songs/{A.song}')) if f.endswith('.ogg')];C=['ffmpeg','-v','error','-y','-i',G]+sum([['-ss',str(lead),'-i',s] for s in S],[])
-F=''.join(f'[{i+1}:a]' for i in range(len(S)))+f'amix=inputs={len(S)}:normalize=0:duration=longest,volume=-2dB,alimiter=limit=.93:level=0,aresample=44100,aformat=channel_layouts=stereo[ga];[0:v]setsar=1[gv]'
+F=''.join(f'[{i+1}:a]' for i in range(len(S)))+f'amix=inputs={len(S)}:normalize=0:duration=longest,volume=-2dB,alimiter=limit=.8:level=0,aresample=44100,aformat=channel_layouts=stereo[ga];[0:v]setsar=1[gv]'
 if A.intro:
     c=A.intro_cut or dur(A.intro);C+=['-i',A.intro];k=len(S)+1
     F+=f';[{k}:v]trim=0:{c},setpts=PTS-STARTPTS,scale=1280:720,fps={A.fps},setsar=1[iv];[{k}:a]atrim=0:{c},asetpts=PTS-STARTPTS,aresample=44100,aformat=channel_layouts=stereo[ia];[iv][ia][gv][ga]concat=n=2:v=1:a=1[v][a]'
