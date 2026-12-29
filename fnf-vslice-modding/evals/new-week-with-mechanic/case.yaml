@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-week-with-mechanic
+expected_outcome: |
+  Delivers a V-Slice mod folder that passes validate_mod.py with no errors, with a song, chart, characters and an .hxc module implementing the lights mechanic with SPACE and a touch alternative. Says what was checked and that it still needs testing in the real game.

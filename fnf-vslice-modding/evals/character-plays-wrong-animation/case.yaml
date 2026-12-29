@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: character-plays-wrong-animation
+expected_outcome: |
+  Explains that prefixes match every frame that starts with the text, so 'sing left' also grabs 'sing left miss', and gives the fix 'sing left0'.
